@@ -1,10 +1,13 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import EmailAlreadyExistsError
-from app.core.security import hash_password
+from app.core.exceptions import EmailAlreadyExistsError , InvalidCredentialsError
+from app.core.security import hash_password,DUMMY_PASSWORD_HASH,verify_password,create_access_token
 from app.repositories.user_repository import UserRepository
 from app.schemas.user import UserCreate, UserResponse
+from app.core.config import settings
+from app.schemas.auth import TokenResponse
+
 
 
 class AuthService:
@@ -64,3 +67,39 @@ class AuthService:
         except Exception:
             self.db.rollback()
             raise
+    def login(self,email: str,password: str,) -> TokenResponse:
+
+        normalized_email = email.strip().lower()
+
+        user = self.user_repository.get_by_email(
+            normalized_email
+        )
+
+        password_hash = (
+            user.password_hash
+            if user is not None
+            else DUMMY_PASSWORD_HASH
+        )
+
+        password_valid = verify_password(
+            password,
+            password_hash,
+        )
+
+        if (
+            user is None
+            or not password_valid
+            or not user.is_active
+        ):
+            raise InvalidCredentialsError()
+
+        access_token = create_access_token(
+            user_id=user.id
+        )
+
+        return TokenResponse(
+            access_token=access_token,
+            expires_in=(
+                settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+            ),
+        )

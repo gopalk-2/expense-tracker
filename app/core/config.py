@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     )
     JWT_SECRET_KEY: str = Field(min_length=32)
     JWT_ALGORITHM: Literal["HS256"] = "HS256"
+    JWT_ISSUER: str = "expense-tracker-api"
+    JWT_AUDIENCE: str = "expense-tracker-client"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(
         default=30,
         gt=0,

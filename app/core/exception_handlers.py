@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.core.exceptions import EmailAlreadyExistsError
+from app.core.exceptions import EmailAlreadyExistsError , InvalidCredentialsError
 
 
 logger = logging.getLogger(__name__)
@@ -74,3 +74,22 @@ def register_exception_handlers(app: FastAPI) -> None:
                 }
             },
         )
+    
+    @app.exception_handler(InvalidCredentialsError)
+    async def invalid_credentials_handler(
+        request: Request,
+        exc: InvalidCredentialsError,
+    ):
+        return JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            headers={
+                "WWW-Authenticate": "Bearer"
+            },
+            content={
+                "error": {
+                    "code": exc.code,
+                    "message": exc.message,
+                }
+            },
+        )
+    
